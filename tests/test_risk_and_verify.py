@@ -145,3 +145,43 @@ def test_round_to_tick():
     assert round_to_tick(100.03, 0.05) == 100.05
     assert round_to_tick(100.03, 0.05, Side.SELL) == 100.0
     assert round_to_tick(100.01, 0.05, Side.BUY) == 100.05
+
+
+def _chain(market, typ, expiry, price_fn):
+    for k in range(25800, 26201, 50):
+        market.add(opt(k, typ, expiry), price_fn(k))
+
+
+def test_50k_option_buy_fits_with_tight_stop(settings, market):
+    from dataclasses import replace
+    s50 = replace(settings, capital=50_000)  # risk per trade Rs 1,000
+    _chain(market, "CE", DAY + timedelta(days=6), lambda k: 120.0)
+    # 25-point index stop -> ~12.5 premium points x 65 = Rs 812 + charges
+    s = sig(entry=26000, stop=25975, target=26050, symbol="NIFTY 50", strategy="options")
+    plan, why = build_option_plan(s, 26000, market.instruments("NFO"), market.quotes,
+                                  RiskManager(s50), "buy", DAY)
+    assert plan is not None, why
+    assert plan.legs[0].quantity == 65 and plan.max_loss <= 1_000
+
+
+def test_50k_option_buy_skips_wide_stop(settings, market):
+    from dataclasses import replace
+    s50 = replace(settings, capital=50_000)
+    _chain(market, "CE", DAY + timedelta(days=6), lambda k: 120.0)
+    s = sig(entry=26000, stop=25950, target=26100, symbol="NIFTY 50", strategy="options")
+    plan, why = build_option_plan(s, 26000, market.instruments("NFO"), market.quotes,
+                                  RiskManager(s50), "buy", DAY)
+    assert plan is None and "per-trade limit" in why
+
+
+def test_50k_spread_fits(settings, market):
+    from dataclasses import replace
+    s50 = replace(settings, capital=50_000)
+    _chain(market, "PE", DAY + timedelta(days=6), lambda k: max(5.0, (k - 26000) * 0.6 + 60))
+    s = sig(entry=26000, stop=25970, target=26060, symbol="NIFTY 50", strategy="options")
+    plan, why = build_option_plan(s, 26000, market.instruments("NFO"), market.quotes,
+                                  RiskManager(s50), "spreads", DAY)
+    assert plan is not None, why
+    long_leg, short_leg = plan.legs
+    assert short_leg.instrument.strike - long_leg.instrument.strike == 50
+    assert plan.max_loss <= s50.daily_loss_limit

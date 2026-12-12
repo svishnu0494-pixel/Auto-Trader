@@ -64,7 +64,7 @@ class FakeMarket(MarketData):
 
 @pytest.fixture
 def settings(tmp_path):
-    return Settings(state_dir=str(tmp_path / "state"), kill_switch_file=str(tmp_path / "STOP"),
+    return Settings(capital=10_000, state_dir=str(tmp_path / "state"), kill_switch_file=str(tmp_path / "STOP"),
                     strategies=("intraday",))
 
 

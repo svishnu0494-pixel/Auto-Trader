@@ -34,7 +34,7 @@ class Settings:
     mode: str = "paper"  # "paper" or "live"
     kite_api_key: str = ""
     kite_api_secret: str = ""
-    capital: float = 10_000.0
+    capital: float = 50_000.0
     daily_loss_limit_pct: float = 5.0
     risk_per_trade_pct: float = 2.0
     max_capital_per_trade_pct: float = 60.0
@@ -115,7 +115,7 @@ def load_settings(env: dict | None = None) -> Settings:
         mode=mode,
         kite_api_key=env.get("KITE_API_KEY", "").strip(),
         kite_api_secret=env.get("KITE_API_SECRET", "").strip(),
-        capital=_f(env, "CAPITAL", 10_000),
+        capital=_f(env, "CAPITAL", 50_000),
         daily_loss_limit_pct=_f(env, "DAILY_LOSS_LIMIT_PCT", 5),
         risk_per_trade_pct=_f(env, "RISK_PER_TRADE_PCT", 2),
         max_capital_per_trade_pct=_f(env, "MAX_CAPITAL_PER_TRADE_PCT", 60),

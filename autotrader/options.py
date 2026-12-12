@@ -11,7 +11,7 @@ from .verify import round_to_tick
 
 ATM_DELTA = 0.5
 MAX_PREMIUM_LOSS = 0.40  # never risk more than 40% of the premium on a bought option
-SPREAD_WIDTH_STEPS = 2
+SPREAD_WIDTH_STEPS = 1
 
 
 def nifty_options(instruments: list[Instrument]) -> list[Instrument]:

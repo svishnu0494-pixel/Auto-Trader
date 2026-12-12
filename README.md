@@ -27,15 +27,15 @@ Zerodha **GTT OCO** order (stop-loss + target).
 - `buy`: buys the at-the-money call (bullish) or put (bearish) on the nearest weekly
   expiry that is not today. Stop is about half the index stop in premium, never more
   than 40% of the premium.
-- `spreads`: sells a hedged credit spread instead (bull put / bear call, 2 strikes
-  wide). The protective option is always bought first and sold last.
+- `spreads`: sells a hedged credit spread instead (bull put / bear call, 1 strike
+  wide, e.g. 50 points on NIFTY). The protective option is always bought first and sold last.
 - **Naked option selling is always blocked.**
 
 ## Safety rules (all configurable in `.env`)
 
-- **Per-trade risk** (`RISK_PER_TRADE_PCT`, default 2% = Rs 200 on Rs 10,000): position
+- **Per-trade risk** (`RISK_PER_TRADE_PCT`, default 2% = Rs 1,000 on Rs 50,000): position
   size is chosen so hitting the stop, plus estimated charges, loses no more than this.
-- **Daily loss limit** (`DAILY_LOSS_LIMIT_PCT`, default 5% = Rs 500): when realised +
+- **Daily loss limit** (`DAILY_LOSS_LIMIT_PCT`, default 5% = Rs 2,500): when realised +
   open losses reach it, the bot closes intraday/option positions and stops for the day.
   New trades are also refused if their worst case would break this limit.
 - Max open positions, max trades per day, one trade per stock per strategy per day,
@@ -59,13 +59,16 @@ limits; there must be enough volume; options must not expire today and must cost
 least Rs 5; reward:risk must be at least 1.5; the price must not have moved too far
 since the signal.
 
-## A note on Rs 10,000 capital
+## What Rs 50,000 allows
 
-With Rs 10,000 and a 2% per-trade risk (Rs 200), **option trades will almost always be
-skipped**: one NIFTY lot is 65 units, so even a 20-point premium stop risks about
-Rs 1,300, and a hedged spread risks more. The bot logs the reason and does not trade.
-Stocks work at this size. Options become practical at roughly Rs 1–2 lakh, or with a
-higher `RISK_PER_TRADE_PCT` (not recommended).
+With the defaults (Rs 1,000 risk per trade, Rs 2,500 daily loss limit):
+
+- **Stocks:** trade normally.
+- **Bought NIFTY options:** one lot is 65 units, so a trade only fits when the index
+  stop is tight, about 25 points or less (roughly 12 premium points x 65 + charges).
+  Wider setups are skipped and the reason is logged.
+- **Credit spreads:** 50-point spreads fit; the worst case (spread width minus credit,
+  x 65) must also stay under the daily loss limit.
 
 ## Setup
 
@@ -91,10 +94,18 @@ Logs go to `logs/`, the trade log to `state/<mode>/trades.csv`.
 
 ### Going live
 
-1. Run in paper mode for several weeks and review `state/paper/trades.csv`.
-2. Set `TRADING_MODE=live` and `LIVE_CONFIRM=I ACCEPT REAL MONEY RISK` in `.env`.
-3. Start with the smallest capital you are comfortable losing.
-4. Keep the Kite app open while it runs, and know how to exit positions by hand.
+1. Run in paper mode for a few weeks and review `state/paper/trades.csv`.
+2. In your Kite Connect app, register the static IP of the machine that runs the bot.
+3. In `.env` set:
+   ```
+   TRADING_MODE=live
+   LIVE_CONFIRM=I ACCEPT REAL MONEY RISK
+   CAPITAL=50000
+   ```
+   `CAPITAL` is what the bot may use; keep it at or below the funds in your Zerodha account.
+4. `python -m autotrader login`, then `python -m autotrader check` (it must say `Mode: LIVE`).
+5. `python -m autotrader run`. Keep the Kite app open and know how to exit by hand.
+   To stop at any time, create a file named `STOP` in the bot folder.
 
 ## Development
 

@@ -6,7 +6,7 @@ from autotrader.config import LIVE_CONFIRM_PHRASE, ConfigError, load_settings
 def test_defaults_to_paper():
     s = load_settings({})
     assert s.mode == "paper" and not s.is_live
-    assert s.capital == 10_000 and s.daily_loss_limit == 500 and s.risk_per_trade == 200
+    assert s.capital == 50_000 and s.daily_loss_limit == 2_500 and s.risk_per_trade == 1_000
 
 
 def test_live_without_phrase_stays_paper():
