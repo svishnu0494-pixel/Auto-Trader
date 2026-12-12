@@ -1,0 +1,5 @@
+# NSE trading holidays (YYYY-MM-DD), one per line.
+# UPDATE THIS every year from https://www.nseindia.com/resources/exchange-communication-holidays
+# The bot also refuses to trade on stale quotes, so a missed holiday will not cause trades,
+# but keeping this list current avoids pointless login and data calls.
+2026-12-25
