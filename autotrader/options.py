@@ -46,7 +46,17 @@ def build_option_plan(
     mode: str,
     today: date,
 ) -> tuple[TradePlan | None, str]:
-    """Returns (plan, reason). plan is None when no sensible, affordable contract exists."""
+    """Returns (plan, reason). plan is None when no sensible, affordable contract exists.
+
+    mode "both" tries buying first and falls back to a hedged credit spread.
+    """
+    if mode == "both":
+        plan, why_buy = build_option_plan(signal, spot, instruments, get_quotes, risk, "buy", today)
+        if plan is not None:
+            return plan, why_buy
+        plan, why_spread = build_option_plan(signal, spot, instruments, get_quotes, risk,
+                                             "spreads", today)
+        return plan, why_spread if plan is not None else f"buy: {why_buy}; spread: {why_spread}"
     opts = nifty_options(instruments)
     expiry = nearest_expiry(opts, today)
     if expiry is None:

@@ -41,8 +41,8 @@ class Settings:
     max_open_positions: int = 2
     max_trades_per_day: int = 10
     max_consecutive_losses: int = 3
-    strategies: tuple[str, ...] = ("intraday", "swing")
-    options_mode: str = "buy"  # "buy" or "spreads"
+    strategies: tuple[str, ...] = ALL_STRATEGIES
+    options_mode: str = "both"  # "buy", "spreads" or "both"
     state_dir: str = "state"
     kill_switch_file: str = "STOP"
     universe_file: str = field(
@@ -81,8 +81,8 @@ class Settings:
         unknown = set(self.strategies) - set(ALL_STRATEGIES)
         if unknown:
             raise ConfigError(f"Unknown strategies: {sorted(unknown)}")
-        if self.options_mode not in ("buy", "spreads"):
-            raise ConfigError("OPTIONS_MODE must be 'buy' or 'spreads'")
+        if self.options_mode not in ("buy", "spreads", "both"):
+            raise ConfigError("OPTIONS_MODE must be 'buy', 'spreads' or 'both'")
         if self.is_live and not (self.kite_api_key and self.kite_api_secret):
             raise ConfigError("Live mode needs KITE_API_KEY and KITE_API_SECRET")
 
@@ -109,7 +109,7 @@ def load_settings(env: dict | None = None) -> Settings:
         raise ConfigError("TRADING_MODE must be 'paper' or 'live'")
 
     strategies = tuple(
-        s.strip().lower() for s in env.get("STRATEGIES", "intraday,swing").split(",") if s.strip()
+        s.strip().lower() for s in env.get("STRATEGIES", ",".join(ALL_STRATEGIES)).split(",") if s.strip()
     )
     s = Settings(
         mode=mode,
@@ -123,7 +123,7 @@ def load_settings(env: dict | None = None) -> Settings:
         max_trades_per_day=_i(env, "MAX_TRADES_PER_DAY", 10),
         max_consecutive_losses=_i(env, "MAX_CONSECUTIVE_LOSSES", 3),
         strategies=strategies,
-        options_mode=env.get("OPTIONS_MODE", "buy").strip().lower(),
+        options_mode=env.get("OPTIONS_MODE", "both").strip().lower(),
         state_dir=env.get("STATE_DIR", "state"),
     )
     s.validate()

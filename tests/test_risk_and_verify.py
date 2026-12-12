@@ -185,3 +185,16 @@ def test_50k_spread_fits(settings, market):
     long_leg, short_leg = plan.legs
     assert short_leg.instrument.strike - long_leg.instrument.strike == 50
     assert plan.max_loss <= s50.daily_loss_limit
+
+
+def test_both_mode_falls_back_to_spread(settings, market):
+    from dataclasses import replace
+    s50 = replace(settings, capital=50_000)
+    expiry = DAY + timedelta(days=6)
+    _chain(market, "PE", expiry, lambda k: max(5.0, (k - 26000) * 0.6 + 60))
+    _chain(market, "CE", expiry, lambda k: 120.0)
+    # 50-point stop is too wide to buy a lot, so it should fall back to a spread
+    s = sig(entry=26000, stop=25950, target=26100, symbol="NIFTY 50", strategy="options")
+    plan, why = build_option_plan(s, 26000, market.instruments("NFO"), market.quotes,
+                                  RiskManager(s50), "both", DAY)
+    assert plan is not None and plan.is_spread, why

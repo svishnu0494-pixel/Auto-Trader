@@ -29,6 +29,8 @@ Zerodha **GTT OCO** order (stop-loss + target).
   than 40% of the premium.
 - `spreads`: sells a hedged credit spread instead (bull put / bear call, 1 strike
   wide, e.g. 50 points on NIFTY). The protective option is always bought first and sold last.
+- `both` (default): buys when one lot fits the per-trade risk, otherwise sells a
+  hedged spread.
 - **Naked option selling is always blocked.**
 
 ## Safety rules (all configurable in `.env`)
